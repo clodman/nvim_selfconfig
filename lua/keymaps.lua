@@ -20,7 +20,6 @@ map_nav("<C-j>", "<C-w>j", "Window: down")
 map_nav("<C-k>", "<C-w>k", "Window: up")
 map_nav("<C-l>", "<C-w>l", "Window: right")
 
-
 -- ── Editing QoL ──────────────────────────────────────────────────────────────
 vim.keymap.set({ "n", "x" }, "s", '"_s', { desc = "Edit: subst (blackhole)" })
 vim.keymap.set({ "n", "x" }, "S", '"_S', { desc = "Edit: S (blackhole)" })
@@ -31,8 +30,6 @@ vim.keymap.set("x", "P", "p", { desc = "Edit: swap paste" })
 vim.keymap.set("n", "0", "^", { desc = "Move: smart line start" })
 vim.keymap.set("n", "gg", "gg0", { desc = "Move: file top" })
 vim.keymap.set("n", "G", "G$", { desc = "Move: file bottom" })
-vim.keymap.set("x", "<Tab>", ">gv", { desc = "Indent: right" })
-vim.keymap.set("x", "<S-Tab>", "<gv", { desc = "Indent: left" })
 vim.keymap.set("x", ">", ">gv", { desc = "Indent: right" })
 vim.keymap.set("x", "<", "<gv", { desc = "Indent: left" })
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR><Esc>", { desc = "Search: clear highlights" })
@@ -42,18 +39,6 @@ vim.keymap.set("i", "<C-c>", "<Esc>", { noremap = true })     -- forward delete
 -- ── Buffers ──────────────────────────────────────────────────────────────────
 vim.keymap.set("n", "<leader>n", ":bn<CR>", { silent = true, desc = "Buffer: next" })
 vim.keymap.set("n", "<leader>N", ":bp<CR>", { silent = true, desc = "Buffer: previous" })
-vim.keymap.set('n', "<leader><Tab>", "<C-^>", { desc = "Switch to previous buffer" })
-
--- ── Quickfix ─────────────────────────────────────────────────────────────────
-vim.keymap.set("n", "<leader>qt", function()
-    local wins = vim.fn.getwininfo()
-    for _, w in ipairs(wins) do
-        if w.quickfix == 1 then vim.cmd("cclose"); return end
-    end
-    vim.cmd("copen")
-end, { silent = true, desc = "Quickfix: toggle" })
-vim.keymap.set("n", "<leader>qn", "<cmd>cnext<CR>",  { silent = true, desc = "Quickfix: next" })
-vim.keymap.set("n", "<leader>qN", "<cmd>cprev<CR>",  { silent = true, desc = "Quickfix: prev" })
 
 -- ── Build ───────────────────────────────────────────────────────────────────
 vim.keymap.set("n", "<leader>bm", "<cmd>make<CR>", { desc = "Build: make" })

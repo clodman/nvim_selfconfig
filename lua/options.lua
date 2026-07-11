@@ -15,7 +15,7 @@ o.updatetime = 300
 o.wrap = false
 o.expandtab = true
 o.termguicolors = true
-o.scrolloff = 1000
-o.clipboard = "unnamedplus"
+o.scrolloff = 0
+-- o.clipboard = "unnamedplus"
 o.encoding = "utf-8"
 o.shada:append("!")

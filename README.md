@@ -12,17 +12,25 @@
 SHIFT A SHIFT I
 ZZ
 ZQ
-leader numbers is cool -> goes to tab
 
 % -> goto matching pair
 & -> redo s command
 *# -> search forward and backward 
-Alt key in insert mode does gods work 
 ctrl-h control-u control-w cotrol-d
-
 control-j
-control-v
-ctrl-o
 
-whitespace
-autopairs
+control-v
+insert mode ctrl-o
+insert cntrl-n 
+ctrl-d ctrl-t indentation
+ctrl-r ctrl-l
+
+
+gn gN gi
+c d
+s x
+@:
+ctrl ^
+"0p for last yank
+zb ze zt
+[]d []e []q

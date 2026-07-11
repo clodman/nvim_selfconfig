@@ -25,12 +25,10 @@ return {
                 group = vim.api.nvim_create_augroup("UserLspKeymaps", { clear = true }),
                 callback = function(ev)
                     -- diagnostics
-                    vim.keymap.set("n", "<leader>lN", function() vim.diagnostic.jump({ count = -1 }) end,
-                        { buffer = ev.buf, silent = true, desc = "Prev diagnostic" })
-                    vim.keymap.set("n", "<leader>ln", function() vim.diagnostic.jump({ count = 1 }) end,
-                        { buffer = ev.buf, silent = true, desc = "Next diagnostic" })
-                    vim.keymap.set("n", "<leader>le", function() vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.ERROR }) end,
+                    vim.keymap.set("n", "]e", function() vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.ERROR }) end,
                         { buffer = ev.buf, silent = true, desc = "Next error" })
+                    vim.keymap.set("n", "[e", function() vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.ERROR }) end,
+                        { buffer = ev.buf, silent = true, desc = "Prev error" })
                     vim.keymap.set("n", "<leader>ld", vim.diagnostic.open_float, { buffer = ev.buf, silent = true, desc = "Lsp expand error" })
                     vim.keymap.set("n", "<leader>li", "<cmd>LspInfo<CR>", { buffer = ev.buf, silent = true, desc = "Lsp Info" })
                     -- actions

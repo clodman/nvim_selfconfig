@@ -157,8 +157,16 @@ return {
             local _short_keys_active = false
             local _saved_maps = {}
 
+            local function dap_is_running()
+                return dap.session() ~= nil
+            end
+
             local function set_short_keys()
                 if _short_keys_active then return end
+                if not dap_is_running() then
+                    vim.notify("DAP short keys can only be enabled while debugging", vim.log.levels.WARN)
+                    return
+                end
                 _saved_maps = {}
                 for _, a in ipairs(dap_actions) do
                     -- Save any existing mapping on this key so we can restore it
