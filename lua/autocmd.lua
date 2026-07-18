@@ -38,4 +38,23 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
     end,
 })
 
+vim.api.nvim_create_autocmd("TermOpen", {
+    callback = function()
+        vim.opt_local.number = false
+        vim.opt_local.relativenumber = false
+        vim.opt_local.signcolumn = "no"
+        vim.opt_local.statusline = " "
+        vim.opt.showmode = false
+        vim.opt.cmdheight = 0
+        vim.cmd("startinsert")
+    end,
+})
+
+vim.api.nvim_create_autocmd("TermClose", {
+    callback = function()
+        vim.opt.showmode = true
+        vim.opt.cmdheight = 1
+    end,
+})
+
 return M

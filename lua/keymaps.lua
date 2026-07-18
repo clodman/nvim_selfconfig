@@ -1,6 +1,7 @@
 -- Leader
 vim.g.mapleader = " "
 
+vim.keymap.set("t", "<C-q>", "<C-\\><C-n>", { desc = "exit terminal" })
 -- ── Editing QoL ──────────────────────────────────────────────────────────────
 vim.keymap.set({ "n", "x" }, "s", '"_s', { desc = "Edit: subst (blackhole)" })
 vim.keymap.set({ "n", "x" }, "S", '"_S', { desc = "Edit: S (blackhole)" })
