@@ -4,6 +4,9 @@
 - make
 - e, norm, :., source %, make
 
+- o in qfl
+- :enew | setlocal buftype=nofile | r !command
+-
 
 :g/search/normal <-> norm + "command"
 !! :! -> filter 

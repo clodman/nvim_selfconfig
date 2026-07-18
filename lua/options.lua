@@ -19,3 +19,8 @@ o.scrolloff = 0
 -- o.clipboard = "unnamedplus"
 o.encoding = "utf-8"
 o.shada:append("!")
+-- use ripgrep for :grep — results go to quickfix
+if vim.fn.executable("rg") == 1 then
+    o.grepprg = "rg --vimgrep --smart-case"
+    o.grepformat = "%f:%l:%c:%m"
+end

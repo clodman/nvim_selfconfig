@@ -18,9 +18,32 @@ vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR><Esc>", { desc = "Search: clear
 vim.keymap.set("i", "<C-d>", "<Del>", { noremap = true })     -- forward delete
 vim.keymap.set("i", "<C-c>", "<Esc>", { noremap = true })     -- forward delete
 
+-- ── Search ───────────────────────────────────────────────────────────────────
+vim.keymap.set("n", "<leader>j", function()
+    local q = vim.fn.input("Grep > ")
+    if q == "" then return end
+    vim.cmd("silent grep! " .. vim.fn.shellescape(q))
+    vim.cmd("copen")
+end, { desc = "Search: grep (quickfix)" })
+
 -- ── Buffers ──────────────────────────────────────────────────────────────────
 vim.keymap.set("n", "<leader>n", ":bn<CR>", { silent = true, desc = "Buffer: next" })
 vim.keymap.set("n", "<leader>N", ":bp<CR>", { silent = true, desc = "Buffer: previous" })
+vim.keymap.set("n", "<leader>w", ":bd<CR>", { silent = true, desc = "Buffer: delete" })
+
+-- ── Shell ───────────────────────────────────────────────────────────────────
+vim.api.nvim_create_user_command("B", function(opts)
+    local cmd = opts.args
+    local out = vim.fn.system(cmd)
+    local lines = vim.split(out, "\n", { plain = true })
+    -- trim trailing empty line from system()
+    if lines[#lines] == "" then table.remove(lines) end
+    vim.cmd("enew")
+    vim.bo.buftype = "nofile"
+    vim.bo.swapfile = false
+    vim.api.nvim_buf_set_name(0, "[!: " .. cmd .. "]")
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+end, { nargs = "+", complete = "shellcmd", desc = "Shell: run cmd into scratch buffer" })
 
 -- ── Build ───────────────────────────────────────────────────────────────────
 vim.keymap.set("n", "<leader>bm", "<cmd>make<CR>", { desc = "Build: make" })
