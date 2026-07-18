@@ -3,7 +3,6 @@
 - make splits
 - make
 - e, norm, :., source %, make
-- cdo [ execte command at last selection ]
 
 
 :g/search/normal <-> norm + "command"

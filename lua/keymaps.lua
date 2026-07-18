@@ -1,25 +1,6 @@
 -- Leader
 vim.g.mapleader = " "
 
--- ── Floating terminal utilities (provided by autocmd.lua) ────────────────────
--- Safe require: if the module isn't there, the mappings no-op gracefully.
-local term_ok, term = pcall(require, "autocmd")
-if term_ok then
-    vim.keymap.set("n", "<leader>tt", term.toggle, { desc = "Terminal: toggle floating" })
-    vim.keymap.set("n", "<leader>ts", term.store, { desc = "Terminal: store command" })
-    vim.keymap.set("n", "<leader>tr", term.run_stored, { desc = "Terminal: run stored" })
-    vim.keymap.set("t", "<Esc>", [[<C-\><C-n>]], { desc = "Terminal: exit insert" })
-end
-
-local function map_nav(lhs, rhs, label)
-    vim.keymap.set("n", lhs, rhs, { silent = true, desc = label })
-    vim.keymap.set("t", lhs, [[<C-\><C-n>]] .. rhs, { silent = true, desc = label })
-end
-map_nav("<C-h>", "<C-w>h", "Window: left")
-map_nav("<C-j>", "<C-w>j", "Window: down")
-map_nav("<C-k>", "<C-w>k", "Window: up")
-map_nav("<C-l>", "<C-w>l", "Window: right")
-
 -- ── Editing QoL ──────────────────────────────────────────────────────────────
 vim.keymap.set({ "n", "x" }, "s", '"_s', { desc = "Edit: subst (blackhole)" })
 vim.keymap.set({ "n", "x" }, "S", '"_S', { desc = "Edit: S (blackhole)" })
