@@ -12,13 +12,15 @@ return {
             skip_confirm_for_simple_edits = true,
             delete_to_trah = true,
             view_options = { show_hidden = true },
+            preview_win = {
+                update_on_cursor_moved = true,
+            },
             use_default_keymaps = false,
             keymaps = {
                 ["q"] = "actions.close",
                 ["g?"] = { "actions.show_help", mode = "n" },
-                ["<CR>"] = "actions.select",
                 ["|"] = { "actions.select", opts = { vertical = true } },
-                ["<C-p>"] = "actions.preview",
+                ["<C-p>"] = { "actions.preview", opts = { split = "belowright" } },
                 ["<C-c>"] = { "actions.close", mode = "n" },
                 ["<C-r>"] = "actions.refresh",
                 ["-"] = { "actions.parent", mode = "n" },
