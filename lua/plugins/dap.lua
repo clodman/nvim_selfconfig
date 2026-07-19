@@ -55,6 +55,27 @@ return {
             dap.configurations.c = c_cpp_config
             dap.configurations.cpp = c_cpp_config
 
+            -- Python (debugpy, installed by mason-nvim-dap)
+            dap.adapters.python = {
+                type = "executable",
+                command = vim.fn.stdpath("data") .. "/mason/packages/debugpy/venv/bin/python",
+                args = { "-m", "debugpy.adapter" },
+            }
+            dap.configurations.python = {
+                {
+                    name = "Launch file",
+                    type = "python",
+                    request = "launch",
+                    program = "${file}",
+                    cwd = function()
+                        return vim.fn.getcwd()
+                    end,
+                    pythonPath = function()
+                        return "python"
+                    end,
+                },
+            }
+
             -- Signs
             vim.fn.sign_define("DapBreakpoint", { text = "●", texthl = "DiagnosticError" })
             vim.fn.sign_define("DapBreakpointCondition", { text = "◆", texthl = "DiagnosticWarn" })
@@ -153,74 +174,118 @@ return {
                 vim.keymap.set(a[4], "<leader>d" .. a[1], a[2], { desc = a[3] })
             end
 
-            -- ── Short-key toggle (single-letter keymaps while debugging) ────────────────
-            local _short_keys_active = false
-            local _saved_maps = {}
+            -- ── Session short keys (bare letters, live only while debugging) ────────────
+            -- Auto-enabled at session start, auto-removed at stop. Keep to a safe set
+            -- that doesn't clobber destructive normal-mode ops (d/u/r).
+            local short_keys = {
+                { "c", tracked(function() dap.continue() end),  "Debug: continue"        },
+                { "n", tracked(function() dap.step_over() end), "Debug: step over"       },
+                { "s", tracked(function() dap.step_into() end), "Debug: step into"       },
+                { "o", tracked(function() dap.step_out() end),  "Debug: step out"        },
+                { "b", function() dap.toggle_breakpoint() end,  "Debug: toggle breakpoint" },
+                { "t", function() dap.terminate() end,          "Debug: terminate"       },
+            }
 
-            local function dap_is_running()
-                return dap.session() ~= nil
+            local function show_short_help()
+                local lines = { " DAP short keys ", "" }
+                local width = 0
+                for _, k in ipairs(short_keys) do
+                    local desc = k[3]:gsub("^Debug: ", "")
+                    local line = string.format("  %s   %s", k[1], desc)
+                    lines[#lines + 1] = line
+                    width = math.max(width, #line)
+                end
+                lines[#lines + 1] = ""
+                width = math.max(width, 20)
+
+                local buf = vim.api.nvim_create_buf(false, true)
+                vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+                vim.bo[buf].modifiable = false
+                vim.bo[buf].bufhidden = "wipe"
+
+                local win = vim.api.nvim_open_win(buf, false, {
+                    relative = "editor",
+                    anchor = "SE",
+                    row = vim.o.lines - 2,
+                    col = vim.o.columns - 2,
+                    width = width + 2,
+                    height = #lines,
+                    style = "minimal",
+                    border = "rounded",
+                    focusable = false,
+                    noautocmd = true,
+                })
+                vim.wo[win].winhl = "Normal:NormalFloat,FloatBorder:FloatBorder"
+                vim.defer_fn(function()
+                    if vim.api.nvim_win_is_valid(win) then
+                        vim.api.nvim_win_close(win, true)
+                    end
+                end, 3000)
             end
+            short_keys[#short_keys + 1] = { "?", show_short_help, "Debug: show short keys" }
 
             local function set_short_keys()
-                if _short_keys_active then return end
-                if not dap_is_running() then
-                    vim.notify("DAP short keys can only be enabled while debugging", vim.log.levels.WARN)
-                    return
+                for _, k in ipairs(short_keys) do
+                    vim.keymap.set("n", k[1], k[2], { desc = k[3], nowait = true })
                 end
-                _saved_maps = {}
-                for _, a in ipairs(dap_actions) do
-                    -- Save any existing mapping on this key so we can restore it
-                    local existing = vim.fn.maparg(a[1], a[4], false, true)
-                    if existing and existing.lhs then
-                        table.insert(_saved_maps, existing)
-                    end
-                    vim.keymap.set(a[4], a[1], a[2], { desc = a[3], nowait = true })
-                end
-                _short_keys_active = true
-                vim.notify("DAP short keys ON", vim.log.levels.INFO)
             end
 
             local function del_short_keys()
-                if not _short_keys_active then return end
-                for _, a in ipairs(dap_actions) do
-                    pcall(vim.keymap.del, a[4], a[1])
+                for _, k in ipairs(short_keys) do
+                    pcall(vim.keymap.del, "n", k[1])
                 end
-                -- Restore any mappings that existed before
-                for _, m in ipairs(_saved_maps) do
-                    local rhs = m.callback or m.rhs
-                    if rhs then
-                        vim.keymap.set(m.mode or "n", m.lhs, rhs, {
-                            silent = m.silent == 1,
-                            noremap = m.noremap == 1,
-                            expr = m.expr == 1,
-                            desc = m.desc,
-                        })
+            end
+
+            -- ── Lock source buffers while debugging ─────────────────────────────────────
+            -- Set real file buffers 'nomodifiable' during a session (incl. files stepped
+            -- into) and restore only the ones we changed when it ends.
+            local _locked = {}
+            local _lock_augroup = nil
+
+            local function lock_buf(buf)
+                if not vim.api.nvim_buf_is_valid(buf) then return end
+                if _locked[buf] then return end
+                if vim.bo[buf].buftype ~= "" then return end
+                if not vim.bo[buf].modifiable then return end
+                vim.bo[buf].modifiable = false
+                _locked[buf] = true
+            end
+
+            local function lock_sources()
+                _lock_augroup = vim.api.nvim_create_augroup("dap_lock_sources", { clear = true })
+                vim.api.nvim_create_autocmd({ "BufEnter", "BufReadPost" }, {
+                    group = _lock_augroup,
+                    callback = function(a) lock_buf(a.buf) end,
+                })
+                for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+                    lock_buf(buf)
+                end
+            end
+
+            local function unlock_sources()
+                if _lock_augroup then
+                    pcall(vim.api.nvim_del_augroup_by_id, _lock_augroup)
+                    _lock_augroup = nil
+                end
+                for buf in pairs(_locked) do
+                    if vim.api.nvim_buf_is_valid(buf) then
+                        vim.bo[buf].modifiable = true
                     end
                 end
-                _saved_maps = {}
-                _short_keys_active = false
-                vim.notify("DAP short keys OFF", vim.log.levels.INFO)
+                _locked = {}
             end
 
-            local function toggle_short_keys()
-                if _short_keys_active then
-                    del_short_keys()
-                else
-                    set_short_keys()
-                end
-            end
-
-            vim.keymap.set("n", "|", toggle_short_keys, { desc = "Debug: toggle short keymaps" })
-
-            -- Auto-enable short keys when debugger starts, auto-disable when it stops
             dap.listeners.after.event_initialized["dap_short_keys"] = function()
                 set_short_keys()
+                lock_sources()
             end
             dap.listeners.before.event_terminated["dap_short_keys"] = function()
                 del_short_keys()
+                unlock_sources()
             end
             dap.listeners.before.event_exited["dap_short_keys"] = function()
                 del_short_keys()
+                unlock_sources()
             end
         end,
     },
@@ -228,7 +293,7 @@ return {
         "jay-babu/mason-nvim-dap.nvim",
         dependencies = { "williamboman/mason.nvim" },
         opts = {
-            ensure_installed = { "codelldb" },
+            ensure_installed = { "codelldb", "python" },
             automatic_installation = true,
         },
     },

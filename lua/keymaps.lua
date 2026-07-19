@@ -46,12 +46,14 @@ vim.api.nvim_create_user_command("B", function(opts)
 end, { nargs = "+", complete = "shellcmd", desc = "Shell: run cmd into scratch buffer" })
 
 -- ── Build ───────────────────────────────────────────────────────────────────
-vim.keymap.set("n", "<leader>bm", "<cmd>make<CR>", { desc = "Build: make" })
+-- All build maps route through the shared vimux runner (VimuxMake/VimuxBang)
+-- so they honor the pane visibility set by <leader>tt.
+vim.keymap.set("n", "<leader>bm", "<cmd>VimuxMake<CR>", { desc = "Build: make" })
 vim.api.nvim_create_autocmd("FileType", {
     pattern = "c",
     callback = function()
         vim.keymap.set("n", "<leader>bf", function()
-            vim.cmd("!gcc -Wall -Wextra -o " .. vim.fn.expand("%:r") .. " " .. vim.fn.expand("%"))
+            vim.cmd("VimuxBang gcc -Wall -Wextra -o " .. vim.fn.expand("%:r") .. " " .. vim.fn.expand("%"))
         end, { buffer = true, desc = "Build: gcc current file" })
     end,
 })
@@ -59,7 +61,7 @@ vim.api.nvim_create_autocmd("FileType", {
     pattern = "cpp",
     callback = function()
         vim.keymap.set("n", "<leader>bf", function()
-            vim.cmd("!g++ -Wall -Wextra -o " .. vim.fn.expand("%:r") .. " " .. vim.fn.expand("%"))
+            vim.cmd("VimuxBang g++ -Wall -Wextra -o " .. vim.fn.expand("%:r") .. " " .. vim.fn.expand("%"))
         end, { buffer = true, desc = "Build: g++ current file" })
     end,
 })

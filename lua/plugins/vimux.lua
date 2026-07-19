@@ -1,3 +1,12 @@
+-- open runner pane (visible) and tag it so it's re-findable across sessions
+local function open_runner()
+    vim.cmd("VimuxOpenRunner")
+    local runner = vim.g.VimuxRunnerIndex
+    if runner then
+        vim.fn.system("tmux set-option -p -t " .. runner .. " @vimux-runner 1")
+    end
+end
+
 return {
     {
         "preservim/vimux",
@@ -8,17 +17,85 @@ return {
             if found ~= "" then
                 vim.g.VimuxRunnerIndex = found
             end
+            -- VimuxRunCommand lives in plugin/vimux.vim, only sourced once lazy
+            -- loads the plugin (keys-lazy). Force-load before calling it.
+            -- Scripts never change pane visibility. If a runner already exists,
+            -- VimuxRunCommand sends to it as-is (hidden window OR visible pane).
+            -- If none exists, create one matching the last <leader>tt toggle.
+            local function vimux_run(cmd)
+                if vim.fn.exists("*VimuxRunCommand") == 0 then
+                    require("lazy").load({ plugins = { "vimux" } })
+                end
+                if not vim.g.VimuxRunnerIndex then
+                    open_runner()
+                    if vim.g.vimux_want_hidden then
+                        vim.cmd("VimuxTogglePane")
+                    end
+                end
+                vim.fn["VimuxRunCommand"](cmd)
+            end
+            -- :make in vimux pane (visible) + populate quickfix
+            vim.api.nvim_create_user_command("VimuxMake", function(opts)
+                local prg = vim.o.makeprg:gsub("%$%*", opts.args)
+                prg = vim.fn.expandcmd(prg)
+                local out = vim.fn.tempname()
+                local done = out .. ".done"
+                -- tee -> pane shows output, file captures it; done marks completion
+                vimux_run(string.format("%s 2>&1 | tee %s; touch %s", prg, out, done))
+                -- poll for completion, then load quickfix
+                local timer = vim.uv.new_timer()
+                local elapsed = 0
+                timer:start(200, 200, vim.schedule_wrap(function()
+                    elapsed = elapsed + 200
+                    if vim.fn.filereadable(done) == 1 then
+                        timer:stop()
+                        timer:close()
+                        -- parse output through &errorformat (like :make)
+                        vim.cmd("cgetfile " .. vim.fn.fnameescape(out))
+                        vim.fn.delete(out)
+                        vim.fn.delete(done)
+                        -- count real matches; only surface qfl if errors exist
+                        local errors = 0
+                        for _, e in ipairs(vim.fn.getqflist()) do
+                            if e.valid == 1 then errors = errors + 1 end
+                        end
+                        if errors > 0 then
+                            vim.cmd("copen")
+                            vim.cmd("cfirst")
+                        else
+                            vim.cmd("cclose")
+                            vim.notify("make: no errors", vim.log.levels.INFO)
+                        end
+                    elseif elapsed >= 300000 then
+                        timer:stop()
+                        timer:close()
+                    end
+                end))
+            end, { nargs = "*", desc = "Run makeprg in vimux pane + quickfix" })
+            vim.cmd("cnoreabbrev <expr> make (getcmdtype() == ':' && getcmdline() ==# 'make') ? 'VimuxMake' : 'make'")
+            -- run raw shell command in vimux pane (backs :! redirect)
+            vim.api.nvim_create_user_command("VimuxBang", function(opts)
+                vimux_run(vim.fn.expandcmd(opts.args))
+            end, { nargs = "+", desc = "Run shell command in vimux pane" })
+            -- typing :!cmd redirects to vimux pane (abbrev won't fire on '!')
+            vim.keymap.set("c", "<CR>", function()
+                local line = vim.fn.getcmdline()
+                if vim.fn.getcmdtype() == ":" and line:sub(1, 1) == "!" and #line > 1 then
+                    return "<C-u>VimuxBang " .. line:sub(2) .. "<CR>"
+                end
+                return "<CR>"
+            end, { expr = true, desc = "Redirect :! to vimux pane" })
         end,
         keys = {
             { "<leader>tt", function()
+                -- ONLY place that changes visibility; records desired state so
+                -- script-driven runs (VimuxMake/VimuxBang) can honor it.
                 if not vim.g.VimuxRunnerIndex then
-                    vim.cmd("VimuxOpenRunner")
-                    local runner = vim.g.VimuxRunnerIndex
-                    if runner then
-                        vim.fn.system("tmux set-option -p -t " .. runner .. " @vimux-runner 1")
-                    end
+                    open_runner()
+                    vim.g.vimux_want_hidden = false
                 else
                     vim.cmd("VimuxTogglePane")
+                    vim.g.vimux_want_hidden = (vim.g.VimuxRunnerType == "window")
                 end
             end, desc = "Terminal: toggle/open pane" },
             { "<leader>ts", "<cmd>VimuxPromptCommand<CR>",  desc = "Terminal: prompt & run" },
