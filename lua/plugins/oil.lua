@@ -19,7 +19,6 @@ return {
             keymaps = {
                 ["q"] = "actions.close",
                 ["g?"] = { "actions.show_help", mode = "n" },
-                ["|"] = { "actions.select", opts = { vertical = true } },
                 ["<C-p>"] = { "actions.preview", opts = { split = "belowright" } },
                 ["<C-c>"] = { "actions.close", mode = "n" },
                 ["<C-r>"] = "actions.refresh",
@@ -31,6 +30,16 @@ return {
                 ["gx"] = "actions.open_external",
                 ["g."] = { "actions.toggle_hidden", mode = "n" },
                 ["g\\"] = { "actions.toggle_trash", mode = "n" },
+                ["<CR>"] = {
+                    callback = function()
+                        local oil = require("oil")
+                        local entry = oil.get_cursor_entry()
+                        if entry and entry.type == "directory" then
+                            oil.select()
+                        end
+                    end,
+                    mode = "n",
+                },
             },
         },
     },
