@@ -57,4 +57,49 @@ vim.api.nvim_create_autocmd("TermClose", {
     end,
 })
 
+-- ── Quickfix preview ─────────────────────────────────────────────────────────
+local _qf_preview_win = nil
+
+function M.qf_preview()
+    local item = vim.fn.getqflist()[vim.fn.line(".")]
+    if not item or item.bufnr == 0 then return end
+
+    -- close stale preview
+    if _qf_preview_win and vim.api.nvim_win_is_valid(_qf_preview_win) then
+        vim.api.nvim_win_close(_qf_preview_win, true)
+    end
+
+    local qf_win = vim.api.nvim_get_current_win()
+    vim.cmd("noautocmd vertical rightbelow 80vsplit")
+    local preview_win = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(preview_win, item.bufnr)
+    vim.bo[item.bufnr].buflisted = false
+
+    if item.lnum and item.lnum > 0 then
+        vim.api.nvim_win_set_cursor(preview_win, { item.lnum, math.max(0, (item.col or 1) - 1) })
+    end
+
+    _qf_preview_win = preview_win
+    vim.api.nvim_set_current_win(qf_win)
+
+    local qf_buf = vim.api.nvim_get_current_buf()
+    vim.api.nvim_create_autocmd({ "CursorMoved", "BufLeave" }, {
+        buffer = qf_buf,
+        once = true,
+        callback = function()
+            if _qf_preview_win and vim.api.nvim_win_is_valid(_qf_preview_win) then
+                vim.api.nvim_win_close(_qf_preview_win, true)
+                _qf_preview_win = nil
+            end
+        end,
+    })
+end
+
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = "qf",
+    callback = function()
+        vim.keymap.set("n", "<C-p>", M.qf_preview, { buffer = true, desc = "QF: preview file under cursor" })
+    end,
+})
+
 return M
