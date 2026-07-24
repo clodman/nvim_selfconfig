@@ -12,10 +12,33 @@ return {
         "preservim/vimux",
         init = function()
             vim.g.VimuxUseNearest = 1
-            -- find tagged runner pane anywhere in session
-            local found = vim.fn.system("tmux list-panes -a -F '#{pane_id} #{@vimux-runner}' 2>/dev/null | grep ' 1$' | cut -d' ' -f1"):gsub("%s+", "")
-            if found ~= "" then
-                vim.g.VimuxRunnerIndex = found
+            -- Find tagged runner pane anywhere in session, with its window.
+            -- The tag survives break-pane (tt -> own window), so a broken-out
+            -- runner is still findable; we just have to restore vimux's state
+            -- in the SHAPE vimux expects, or hasRunner() (which greps only the
+            -- CURRENT window's list-panes) fails and vimux spawns a new pane.
+            local tagged = vim.fn.system(
+                "tmux list-panes -a -F '#{pane_id} #{window_id} #{@vimux-runner}' 2>/dev/null"
+                .. " | awk '$3==1{print $1, $2; exit}'"):gsub("%s+$", "")
+            if tagged ~= "" then
+                local pane_id, win_id = tagged:match("(%S+)%s+(%S+)")
+                -- vim's own tmux window; runner in same window => split pane,
+                -- runner in a different window => it was broken out via tt.
+                local vim_pane = vim.env.TMUX_PANE or ""
+                local vim_win = vim.fn.system(
+                    "tmux display-message -p" .. (vim_pane ~= "" and " -t " .. vim_pane or "")
+                    .. " '#{window_id}'"):gsub("%s+", "")
+                if win_id == vim_win then
+                    -- split pane: vimux keys off pane_id, type 'pane'
+                    vim.g.VimuxRunnerIndex = pane_id
+                    vim.g.VimuxRunnerType = "pane"
+                    vim.g.vimux_want_hidden = false
+                else
+                    -- broken-out window: vimux keys off window_id, type 'window'
+                    vim.g.VimuxRunnerIndex = win_id
+                    vim.g.VimuxRunnerType = "window"
+                    vim.g.vimux_want_hidden = true
+                end
             end
             -- VimuxRunCommand lives in plugin/vimux.vim, only sourced once lazy
             -- loads the plugin (keys-lazy). Force-load before calling it.
