@@ -12,6 +12,7 @@ return {
                 "vimdoc",
                 "query",
                 "markdown",
+                "markdown_inline",
                 "python",
                 "go",
                 "gomod",
