@@ -45,6 +45,18 @@ vim.api.nvim_create_user_command("B", function(opts)
     vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
 end, { nargs = "+", complete = "shellcmd", desc = "Shell: run cmd into scratch buffer" })
 
+-- ── AI ──────────────────────────────────────────────────────────────────────
+-- Filter selection through bin/ai (local Ollama). Type the request, then <CR>.
+vim.keymap.set("x", "<leader>a", ":!ai ", { desc = "AI: rewrite selection" })
+
+-- Toggle the model bin/ai uses (passed via $AI_MODEL, inherited by :!).
+local ai_models = { "qwen2.5-coder:14b", "qwen2.5-coder:7b" }
+vim.env.AI_MODEL = vim.env.AI_MODEL or ai_models[1]
+vim.keymap.set({ "n", "x" }, "<leader>A", function()
+    vim.env.AI_MODEL = vim.env.AI_MODEL == ai_models[1] and ai_models[2] or ai_models[1]
+    vim.notify("AI model: " .. vim.env.AI_MODEL)
+end, { desc = "AI: toggle model 14b/7b" })
+
 -- ── Windows ──────────────────────────────────────────────────────────────────
 -- Inside tmux, C-h/j/k/l come from vim-tmux-navigator (plugins/vimux.lua)
 if not vim.env.TMUX then

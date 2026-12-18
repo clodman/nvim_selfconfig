@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Filter code through a local Ollama model. Reads code on stdin, writes code on stdout.
+#
+# From nvim (visual selection or range):
+#   :'<,'>!ai add error handling            -> qwen2.5-coder:14b
+#
+# Env overrides: AI_MODEL, OLLAMA_HOST
+set -uo pipefail
+
+MODEL="${AI_MODEL:-qwen2.5-coder:14b}"
+HOST="${OLLAMA_HOST:-http://127.0.0.1:11434}"
+[[ "$HOST" == http* ]] || HOST="http://$HOST"
+
+request="$*"
+input="$(cat)"
+
+# On any failure, hand the original text back so the buffer is untouched.
+bail() {
+    printf '%s\n' "$input"
+    exit 1
+}
+
+[[ -n "$request" ]] || bail
+
+if ! curl -sf "$HOST/api/version" >/dev/null 2>&1; then
+    command -v ollama >/dev/null || bail
+    nohup ollama serve >/dev/null 2>&1 &
+    for _ in $(seq 50); do
+        curl -sf "$HOST/api/version" >/dev/null 2>&1 && break
+        sleep 0.1
+    done
+fi
+
+system='You are a code transformation tool. You receive a code snippet and an instruction.
+Apply the instruction to the snippet and output ONLY the resulting code.
+No explanations, no markdown fences, no comments about the change.
+Keep the original indentation, style and everything the instruction does not ask to change.'
+
+prompt="Instruction: $request
+
+Code:
+$input"
+
+payload="$(jq -n --arg m "$MODEL" --arg s "$system" --arg p "$prompt" '{
+    model: $m, system: $s, prompt: $p, stream: false, keep_alive: "30m",
+    options: { temperature: 0 }
+}')"
+
+out="$(curl -sf "$HOST/api/generate" -d "$payload" | jq -r '.response // empty')" || bail
+[[ -n "$out" ]] || bail
+
+# Strip markdown fences if the model added them anyway.
+printf '%s\n' "$out" | sed -e '/^[[:space:]]*```/d'
