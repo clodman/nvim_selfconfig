@@ -10,7 +10,7 @@ return {
         opts = {
             default_file_explorer = true,
             skip_confirm_for_simple_edits = true,
-            delete_to_trah = true,
+            delete_to_trash = true,
             view_options = { show_hidden = true },
             preview_win = {
                 update_on_cursor_moved = true,
@@ -30,16 +30,7 @@ return {
                 ["gx"] = "actions.open_external",
                 ["g."] = { "actions.toggle_hidden", mode = "n" },
                 ["g\\"] = { "actions.toggle_trash", mode = "n" },
-                ["<CR>"] = {
-                    callback = function()
-                        local oil = require("oil")
-                        local entry = oil.get_cursor_entry()
-                        if entry and entry.type == "directory" then
-                            oil.select()
-                        end
-                    end,
-                    mode = "n",
-                },
+                ["<CR>"] = "actions.select",
             },
         },
     },
