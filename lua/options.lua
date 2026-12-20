@@ -24,3 +24,8 @@ if vim.fn.executable("rg") == 1 then
     o.grepprg = "rg --vimgrep --smart-case"
     o.grepformat = "%f:%l:%c:%m"
 end
+
+-- Show invisible chars: tabs as "» ", trailing spaces as "·", nbsp as "␣".
+-- Leading spaces stay blank so tabs stand out against space-indentation.
+o.list = true
+o.listchars = { tab = "» ", trail = "·", nbsp = "␣", extends = "›", precedes = "‹" }

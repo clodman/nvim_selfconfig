@@ -31,6 +31,30 @@ vim.keymap.set("n", "<leader>n", ":bn<CR>", { silent = true, desc = "Buffer: nex
 vim.keymap.set("n", "<leader>N", ":bp<CR>", { silent = true, desc = "Buffer: previous" })
 vim.keymap.set("n", "<leader>w", ":bd<CR>", { silent = true, desc = "Buffer: delete" })
 
+-- ── Whitespace ──────────────────────────────────────────────────────────────
+-- Toggle showing every space as "·" (tabs keep showing as "»")
+vim.keymap.set("n", "<leader>uw", function()
+    local lc = vim.opt.listchars:get()
+    if lc.space then
+        vim.opt.listchars:remove("space")
+    else
+        vim.opt.listchars:append({ space = "·" })
+    end
+end, { desc = "Whitespace: toggle show spaces" })
+vim.keymap.set("n", "<leader>ul", function()
+    vim.opt.list = not vim.opt.list:get()
+end, { desc = "Whitespace: toggle list chars" })
+vim.keymap.set("n", "<leader>us", function()
+    local view = vim.fn.winsaveview()
+    vim.cmd([[keeppatterns %s/\s\+$//e]])
+    vim.fn.winrestview(view)
+end, { desc = "Whitespace: strip trailing" })
+vim.keymap.set("n", "<leader>ut", function()
+    vim.bo.expandtab = not vim.bo.expandtab
+    vim.cmd("retab!")
+    vim.notify("Indent: " .. (vim.bo.expandtab and "spaces" or "tabs"))
+end, { desc = "Whitespace: retab (toggle tabs/spaces)" })
+
 -- ── Shell ───────────────────────────────────────────────────────────────────
 vim.api.nvim_create_user_command("B", function(opts)
     local cmd = opts.args
