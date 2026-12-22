@@ -15,9 +15,12 @@ vim.api.nvim_create_autocmd({ "ColorScheme", "VimEnter" }, {
 
 local grp = vim.api.nvim_create_augroup("remember_folds", { clear = true })
 
+-- oil sets filetype before buftype, so a fresh oil buffer briefly looks
+-- like a file; URL-named buffers (oil://, fugitive://, ...) never are
 local function is_text_buffer(buf)
     return vim.api.nvim_buf_get_option(buf, "buftype") == ""
         and vim.api.nvim_buf_get_option(buf, "filetype") ~= ""
+        and not vim.api.nvim_buf_get_name(buf):find("://", 1, true)
 end
 
 vim.api.nvim_create_autocmd("BufWinLeave", {

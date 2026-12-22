@@ -45,15 +45,24 @@ vim.api.nvim_create_user_command("B", function(opts)
     vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
 end, { nargs = "+", complete = "shellcmd", desc = "Shell: run cmd into scratch buffer" })
 
+-- ── Windows ──────────────────────────────────────────────────────────────────
+-- Inside tmux, C-h/j/k/l come from vim-tmux-navigator (plugins/vimux.lua)
+if not vim.env.TMUX then
+    vim.keymap.set("n", "<C-h>", "<C-w>h", { desc = "Window: left" })
+    vim.keymap.set("n", "<C-j>", "<C-w>j", { desc = "Window: down" })
+    vim.keymap.set("n", "<C-k>", "<C-w>k", { desc = "Window: up" })
+    vim.keymap.set("n", "<C-l>", "<C-w>l", { desc = "Window: right" })
+end
+
 -- ── Build ───────────────────────────────────────────────────────────────────
--- All build maps route through the shared vimux runner (VimuxMake/VimuxBang)
--- so they honor the pane visibility set by <leader>tt.
-vim.keymap.set("n", "<leader>bm", "<cmd>VimuxMake<CR>", { desc = "Build: make" })
+-- All build maps route through the tmux runner (RunnerMake/RunnerBang in
+-- lua/runner.lua); outside tmux they fall back to plain :make / :!.
+vim.keymap.set("n", "<leader>bm", "<cmd>RunnerMake<CR>", { desc = "Build: make" })
 vim.api.nvim_create_autocmd("FileType", {
     pattern = "c",
     callback = function()
         vim.keymap.set("n", "<leader>bf", function()
-            vim.cmd("VimuxBang gcc -Wall -Wextra -o " .. vim.fn.expand("%:r") .. " " .. vim.fn.expand("%"))
+            vim.cmd("RunnerBang gcc -Wall -Wextra -o " .. vim.fn.expand("%:r") .. " " .. vim.fn.expand("%"))
         end, { buffer = true, desc = "Build: gcc current file" })
     end,
 })
@@ -61,7 +70,7 @@ vim.api.nvim_create_autocmd("FileType", {
     pattern = "cpp",
     callback = function()
         vim.keymap.set("n", "<leader>bf", function()
-            vim.cmd("VimuxBang g++ -Wall -Wextra -o " .. vim.fn.expand("%:r") .. " " .. vim.fn.expand("%"))
+            vim.cmd("RunnerBang g++ -Wall -Wextra -o " .. vim.fn.expand("%:r") .. " " .. vim.fn.expand("%"))
         end, { buffer = true, desc = "Build: g++ current file" })
     end,
 })
