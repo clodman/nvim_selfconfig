@@ -10,6 +10,14 @@ return {
         local cmp = require("cmp")
         cmp.setup({
             mapping = cmp.mapping.preset.insert({
+                -- C-n/C-p move through the menu only when it's open; closed,
+                -- they keep their stock insert-mode meaning (no menu pops up)
+                ["<C-n>"] = cmp.mapping(function(fallback)
+                    if cmp.visible() then cmp.select_next_item() else fallback() end
+                end, { "i" }),
+                ["<C-p>"] = cmp.mapping(function(fallback)
+                    if cmp.visible() then cmp.select_prev_item() else fallback() end
+                end, { "i" }),
                 ["<C-k>"] = cmp.mapping.select_prev_item(),
                 ["<C-j>"] = cmp.mapping.select_next_item(),
                 ["<C-s>"] = cmp.mapping {
